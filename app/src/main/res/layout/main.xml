@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:background="#0a0a0f">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="UMBRATUM"
+        android:textColor="#c8c8d0"
+        android:textSize="48sp"
+        android:letterSpacing="0.3"
+        android:layout_marginBottom="48dp" />
+
+    <ImageButton
+        android:id="@+id/btnPlay"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/menu_play"
+        android:background="@null"
+        android:scaleType="fitCenter"
+        android:contentDescription="play" />
+
+    <ImageButton
+        android:id="@+id/btnOptions"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:layout_marginTop="32dp"
+        android:src="@drawable/menu_settings"
+        android:background="@null"
+        android:scaleType="fitCenter"
+        android:contentDescription="settings" />
+
+    <ImageButton
+        android:id="@+id/btnQuit"
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:layout_marginTop="32dp"
+        android:src="@drawable/menu_exit"
+        android:background="@null"
+        android:scaleType="fitCenter"
+        android:contentDescription="exit" />
+
+</LinearLayout>

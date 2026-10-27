@@ -1,0 +1,272 @@
+package com.lexus.umbratum.models.weapons;
+import com.lexus.umbratum.models.MeshBuf;
+import com.lexus.umbratum.logica.mundo.World;
+import com.lexus.umbratum.*;
+
+import com.lexus.umbratum.models.weapons.Lanzas;
+import com.lexus.umbratum.entitys.passive.Deer;
+import com.lexus.umbratum.entitys.aggressive.Lobos;
+import com.lexus.umbratum.entitys.aggressive.Slimes;
+import com.lexus.umbratum.entitys.aggressive.Nativos;
+
+import java.util.ArrayList;
+
+
+public class FlechaProjectil {
+    public static final int MAX_VERTS = 20000;
+    public static final float VEL_MIN = 22f;    
+    public static final float VEL_MAX = 55f;    
+    public static final float GRAVITY = 9.5f;
+    public static final float RECOGER_R = 1.8f;
+    public static final float HIT_R = 0.45f;
+    public static final float DRAW_DIST = 70f;
+
+    public static class Ar {
+        public float x, y, z, vx, vy, vz;
+        public float yaw, pitch;
+        public float life = 0f;
+        public float checkT = 0f;
+        public boolean stuck = false;
+        public Slimes.Slime target = null;
+    }
+
+    public final ArrayList<Ar> list = new ArrayList<Ar>();
+    public final MeshBuf mb = new MeshBuf(MAX_VERTS);
+    public java.util.function.Consumer<float[]> onImpact;
+
+    public void throwArrow(float x, float y, float z, float dx, float dy, float dz, float speed) {
+        float l = (float) Math.sqrt(dx*dx + dy*dy + dz*dz);
+        if (l < 1e-6f) return;
+        dx /= l; dy /= l; dz /= l;
+        Ar a = new Ar();
+        a.x = x; a.y = y; a.z = z;
+        a.vx = dx * speed; a.vy = dy * speed; a.vz = dz * speed;
+        a.yaw = (float) Math.atan2(dx, dz);
+        a.pitch = (float) Math.asin(Math.max(-1f, Math.min(1f, dy)));
+        list.add(a);
+    }
+
+    private static float sweepSphere(float ax, float ay, float az, float bx, float by, float bz,
+                                     float cx, float cy, float cz, float r) {
+        float dx = bx - ax, dy = by - ay, dz = bz - az;
+        float fx = ax - cx, fy = ay - cy, fz = az - cz;
+        float a = dx*dx + dy*dy + dz*dz;
+        float c = fx*fx + fy*fy + fz*fz - r*r;
+        if (c <= 0f) return 0f;
+        if (a < 1e-9f) return -1f;
+        float b = fx*dx + fy*dy + fz*dz;
+        float disc = b*b - a*c;
+        if (disc < 0f) return -1f;
+        float t = (-b - (float) Math.sqrt(disc)) / a;
+        return (t >= 0f && t <= 1f) ? t : -1f;
+    }
+
+
+    /** Cuerpo alargado (animal): dos esferas a lo largo de su eje (yaw), asi no se falla entre pecho y grupa. */
+    private static float sweepBody(float ax, float ay, float az, float bx, float by, float bz,
+                                   float cx, float cy, float cz, float yaw, float half, float r) {
+        float sx = (float) Math.sin(yaw) * half, sz = (float) Math.cos(yaw) * half;
+        float t1 = sweepSphere(ax, ay, az, bx, by, bz, cx + sx, cy, cz + sz, r);
+        float t2 = sweepSphere(ax, ay, az, bx, by, bz, cx - sx, cy, cz - sz, r);
+        if (t1 < 0f) return t2;
+        if (t2 < 0f) return t1;
+        return Math.min(t1, t2);
+    }
+
+    /** Cuerpo de pie (nativo): dos esferas, una a la altura del torso y otra a la de la cabeza. */
+    private static float sweepStanding(float ax, float ay, float az, float bx, float by, float bz,
+                                       float cx, float cy, float cz, float r) {
+        float t1 = sweepSphere(ax, ay, az, bx, by, bz, cx, cy + 0.55f, cz, r);
+        float t2 = sweepSphere(ax, ay, az, bx, by, bz, cx, cy + 1.35f, cz, r);
+        if (t1 < 0f) return t2;
+        if (t2 < 0f) return t1;
+        return Math.min(t1, t2);
+    }
+
+    public void update(float dt, Lanzas.Collider col, Slimes slimes, Deer deer, Lobos lobos, Nativos nativos) {
+        for (int i = list.size() - 1; i >= 0; i--) {
+            Ar a = list.get(i);
+            if (a.stuck) {
+                if (a.target != null) {
+                    if (!slimes.list.contains(a.target)) { a.target = null; a.stuck = false; a.life = 0f; a.vx = 0f; a.vy = 0f; a.vz = 0f; }
+                    else {
+                        float tx = a.target.x, tz = a.target.z, ty = a.target.y + 0.42f;
+                        a.x += World.wrapD(tx - a.x) * Math.min(1f, dt * 12f);
+                        a.z += World.wrapD(tz - a.z) * Math.min(1f, dt * 12f);
+                        a.y += (ty - a.y) * Math.min(1f, dt * 12f);
+                        continue;
+                    }
+                } else {
+                    a.checkT -= dt;
+                    if (a.checkT <= 0f) {
+                        a.checkT = 0.4f;
+                        boolean held = col.solidAt(a.x, a.y, a.z) || col.solidAt(a.x, a.y - 0.12f, a.z);
+                        if (!held) { a.stuck = false; a.life = 0f; a.vx = 0f; a.vy = 0f; a.vz = 0f; }
+                    }
+                    if (a.stuck) continue;
+                }
+            }
+            a.life += dt;
+            if (a.life > 40f || a.y < -20f) { list.remove(i); continue; }
+            a.vy -= GRAVITY * dt;
+            float x0 = a.x, y0 = a.y, z0 = a.z;
+            float nx = x0 + a.vx * dt, ny = y0 + a.vy * dt, nz = z0 + a.vz * dt;
+            float tWorld = col.segment(x0, y0, z0, nx, ny, nz);
+            Slimes.Slime hit = null; float tSl = 2f;
+            for (int k = 0; k < slimes.list.size(); k++) {
+                Slimes.Slime sl = slimes.list.get(k);
+                float cx = x0 + World.wrapD(sl.x - x0), cz = z0 + World.wrapD(sl.z - z0);
+                float t = sweepSphere(x0, y0, z0, nx, ny, nz, cx, sl.y + 0.42f, cz, HIT_R);
+                if (t >= 0f && t < tSl) { tSl = t; hit = sl; }
+            }
+            Deer.D hitDeer = null; float tDeer = 2f;
+            if (deer != null) for (int k = 0; k < deer.list.size(); k++) {
+                Deer.D d = deer.list.get(k);
+                if (d.dead) continue;
+                float cx = x0 + World.wrapD(d.x - x0), cz = z0 + World.wrapD(d.z - z0);
+                float t = sweepBody(x0, y0, z0, nx, ny, nz, cx, d.y + 0.7f, cz, d.yaw, 0.45f, HIT_R + 0.05f);
+                if (t >= 0f && t < tDeer) { tDeer = t; hitDeer = d; }
+            }
+            Lobos.L hitLobo = null; float tLobo = 2f;
+            if (lobos != null) for (int k = 0; k < lobos.list.size(); k++) {
+                Lobos.L l = lobos.list.get(k);
+                if (l.dead) continue;
+                float cx = x0 + World.wrapD(l.x - x0), cz = z0 + World.wrapD(l.z - z0);
+                float t = sweepBody(x0, y0, z0, nx, ny, nz, cx, l.y + 0.5f, cz, l.yaw, 0.35f, HIT_R + 0.05f);
+                if (t >= 0f && t < tLobo) { tLobo = t; hitLobo = l; }
+            }
+            Nativos.N hitNat = null; float tNat = 2f;
+            if (nativos != null) for (int k = 0; k < nativos.list.size(); k++) {
+                Nativos.N nv = nativos.list.get(k);
+                if (nv.dead) continue;
+                float cx = x0 + World.wrapD(nv.x - x0), cz = z0 + World.wrapD(nv.z - z0);
+                float t = sweepStanding(x0, y0, z0, nx, ny, nz, cx, nv.y, cz, HIT_R);
+                if (t >= 0f && t < tNat) { tNat = t; hitNat = nv; }
+            }
+            if (hit != null && (tWorld < 0f || tSl <= tWorld)) {
+                a.x = x0 + (nx-x0)*tSl; a.y = y0 + (ny-y0)*tSl; a.z = z0 + (nz-z0)*tSl;
+                a.stuck = true; a.target = hit;
+                if (onImpact != null) onImpact.accept(new float[]{a.x, a.y, a.z});
+                float l2 = (float) Math.sqrt(a.vx*a.vx + a.vz*a.vz);
+                slimes.damage(hit, 2f, l2 > 1e-4f ? a.vx/l2 : 0f, l2 > 1e-4f ? a.vz/l2 : 0f);
+                continue;
+            }
+            if (hitDeer != null && (tWorld < 0f || tDeer <= tWorld) && (hit == null || tDeer < tSl)) {
+                a.x = x0 + (nx-x0)*tDeer; a.y = y0 + (ny-y0)*tDeer; a.z = z0 + (nz-z0)*tDeer;
+                a.stuck = true;
+                if (onImpact != null) onImpact.accept(new float[]{a.x, a.y, a.z});
+                float l2 = (float) Math.sqrt(a.vx*a.vx + a.vz*a.vz);
+                Deer.damage(hitDeer, 3f, l2 > 1e-4f ? a.vx/l2 : 0f, l2 > 1e-4f ? a.vz/l2 : 0f);
+                continue;
+            }
+            if (hitLobo != null && (tWorld < 0f || tLobo <= tWorld) && (hit == null || tLobo < tSl) && (hitDeer == null || tLobo < tDeer)) {
+                a.x = x0 + (nx-x0)*tLobo; a.y = y0 + (ny-y0)*tLobo; a.z = z0 + (nz-z0)*tLobo;
+                a.stuck = true;
+                if (onImpact != null) onImpact.accept(new float[]{a.x, a.y, a.z});
+                float l2 = (float) Math.sqrt(a.vx*a.vx + a.vz*a.vz);
+                lobos.damage(hitLobo, 3f, l2 > 1e-4f ? a.vx/l2 : 0f, l2 > 1e-4f ? a.vz/l2 : 0f);
+                continue;
+            }
+            if (hitNat != null && (tWorld < 0f || tNat <= tWorld)
+                    && (hit == null || tNat < tSl) && (hitDeer == null || tNat < tDeer) && (hitLobo == null || tNat < tLobo)) {
+                a.x = x0 + (nx - x0) * tNat; a.y = y0 + (ny - y0) * tNat; a.z = z0 + (nz - z0) * tNat;
+                a.stuck = true;
+                if (onImpact != null) onImpact.accept(new float[]{a.x, a.y, a.z});
+                float l2 = (float) Math.sqrt(a.vx*a.vx + a.vz*a.vz);
+                nativos.damage(hitNat, 3f, l2 > 1e-4f ? a.vx/l2 : 0f, l2 > 1e-4f ? a.vz/l2 : 0f);
+                continue;
+            }
+            if (tWorld >= 0f) {
+                float hx = x0 + (nx-x0)*tWorld, hy = y0 + (ny-y0)*tWorld, hz = z0 + (nz-z0)*tWorld;
+                float sp = (float) Math.sqrt(a.vx*a.vx + a.vy*a.vy + a.vz*a.vz);
+                float dx = a.vx / Math.max(sp, 1e-4f), dy = a.vy / Math.max(sp, 1e-4f), dz = a.vz / Math.max(sp, 1e-4f);
+                a.yaw = (float) Math.atan2(a.vx, a.vz);
+                float pitch = (float) Math.asin(Math.max(-1f, Math.min(1f, dy)));
+                if (Math.abs(pitch) < 0.35f) { a.pitch = 0f; a.x = hx; a.y = hy + 0.02f; a.z = hz; }
+                else { a.pitch = pitch; a.x = hx + dx * 0.15f; a.y = hy + dy * 0.15f; a.z = hz + dz * 0.15f; }
+                a.x = World.wrapP(a.x); a.z = World.wrapP(a.z);
+                a.stuck = true; a.checkT = 0.4f;
+                if (onImpact != null) onImpact.accept(new float[]{a.x, a.y, a.z});
+                continue;
+            }
+            a.x = World.wrapP(nx); a.y = ny; a.z = World.wrapP(nz);
+            float sp = (float) Math.sqrt(a.vx*a.vx + a.vy*a.vy + a.vz*a.vz);
+            if (sp > 0.5f) {
+                a.yaw = (float) Math.atan2(a.vx, a.vz);
+                a.pitch = (float) Math.asin(Math.max(-1f, Math.min(1f, a.vy / Math.max(sp, 1e-4f))));
+            }
+        }
+    }
+
+    
+    public int tryPickup(float px, float py, float pz) {
+        int got = 0;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            Ar a = list.get(i);
+            if (!a.stuck) continue;
+            if (a.target != null && a.target.hp > 0f) continue;
+            
+            float dx = World.wrapD(a.x - px), dz = World.wrapD(a.z - pz);
+            if (dx*dx + dz*dz < RECOGER_R * RECOGER_R) { list.remove(i); got++; }
+        }
+        return got;
+    }
+
+    public void build(float px, float py, float pz) {
+        mb.clear();
+        for (int i = 0; i < list.size(); i++) {
+            Ar a = list.get(i);
+            float rx = World.wrapD(a.x - px), ry = a.y - py, rz = World.wrapD(a.z - pz);
+            if (rx*rx + rz*rz > DRAW_DIST * DRAW_DIST) continue;
+            drawArrow(rx, ry, rz, a.yaw, a.pitch);
+        }
+    }
+
+    private static final int SIDES = 6;
+    private static final float LEN_BACK = 0.55f, LEN_TIP = 0.75f;
+    private static final float SHAFT_R = 0.012f, TIP_R = 0.028f, TIP_LEN = 0.14f;
+    private final float[] cu = new float[SIDES + 1], cv = new float[SIDES + 1];
+    { for (int k = 0; k <= SIDES; k++) { double a = 2 * Math.PI * k / SIDES; cu[k] = (float) Math.cos(a); cv[k] = (float) Math.sin(a); } }
+
+    private void frustum(float ox, float oy, float oz, float ex, float ey, float ez,
+                         float ux, float uy, float uz, float vx, float vy, float vz,
+                         float t0, float r0, float t1, float r1, float cr, float cg, float cb, boolean capEnd) {
+        for (int k = 0; k < SIDES; k++) {
+            float ax = cu[k] * ux + cv[k] * vx, ay = cu[k] * uy + cv[k] * vy, az = cu[k] * uz + cv[k] * vz;
+            float bx = cu[k+1] * ux + cv[k+1] * vx, by = cu[k+1] * uy + cv[k+1] * vy, bz = cu[k+1] * uz + cv[k+1] * vz;
+            float mx = ax + bx, my = ay + by, mz = az + bz;
+            float p0x = ox + ex*t0 + ax*r0, p0y = oy + ey*t0 + ay*r0, p0z = oz + ez*t0 + az*r0;
+            float p1x = ox + ex*t0 + bx*r0, p1y = oy + ey*t0 + by*r0, p1z = oz + ez*t0 + bz*r0;
+            float q0x = ox + ex*t1 + ax*r1, q0y = oy + ey*t1 + ay*r1, q0z = oz + ez*t1 + az*r1;
+            float q1x = ox + ex*t1 + bx*r1, q1y = oy + ey*t1 + by*r1, q1z = oz + ez*t1 + bz*r1;
+            mb.tri(p0x,p0y,p0z, p1x,p1y,p1z, q1x,q1y,q1z, mx,my,mz, cr,cg,cb, false);
+            if (r1 > 1e-5f) mb.tri(p0x,p0y,p0z, q1x,q1y,q1z, q0x,q0y,q0z, mx,my,mz, cr,cg,cb, false);
+            if (capEnd) {
+                float cx = ox + ex*t1, cy = oy + ey*t1, cz = oz + ez*t1;
+                mb.tri(cx,cy,cz, q0x,q0y,q0z, q1x,q1y,q1z, ex,ey,ez, cr*0.9f,cg*0.9f,cb*0.9f, false);
+            }
+        }
+    }
+
+    private void drawArrow(float ox, float oy, float oz, float yaw, float pitch) {
+        float cp = (float) Math.cos(pitch);
+        float ex = (float) Math.sin(yaw) * cp, ey = (float) Math.sin(pitch), ez = (float) Math.cos(yaw) * cp;
+        float rx = 0f, ry = 1f, rz = 0f;
+        if (Math.abs(ey) > 0.98f) { rx = 1f; ry = 0f; }
+        float ux = ey*rz - ez*ry, uy = ez*rx - ex*rz, uz = ex*ry - ey*rx;
+        float ul = (float) Math.sqrt(ux*ux + uy*uy + uz*uz);
+        ux /= ul; uy /= ul; uz /= ul;
+        float vx = ey*uz - ez*uy, vy = ez*ux - ex*uz, vz = ex*uy - ey*ux;
+        float shaftEnd = LEN_TIP - TIP_LEN;
+        
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, -LEN_BACK, SHAFT_R*0.85f, shaftEnd, SHAFT_R, 0.56f,0.38f,0.20f, false);
+        
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, -LEN_BACK, SHAFT_R*0.85f, -LEN_BACK - 0.02f, 0f, 0.46f,0.31f,0.16f, false);
+        
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, -LEN_BACK + 0.05f, SHAFT_R*1.8f, -LEN_BACK + 0.10f, SHAFT_R*0.9f, 0.85f,0.85f,0.82f, true);
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, -LEN_BACK + 0.05f, SHAFT_R*1.8f, -LEN_BACK + 0.10f, SHAFT_R*0.9f, 0.85f,0.85f,0.82f, true);
+        
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, shaftEnd, TIP_R, LEN_TIP, 0f, 0.62f,0.62f,0.66f, false);
+        frustum(ox,oy,oz, ex,ey,ez, ux,uy,uz, vx,vy,vz, shaftEnd, 0f, shaftEnd, TIP_R, 0.5f,0.5f,0.54f, false);
+    }
+}

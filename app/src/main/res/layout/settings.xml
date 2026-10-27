@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#08080c"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="24dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="520dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical"
+            android:background="@drawable/panel_bg"
+            android:padding="20dp">
+
+            <!-- master -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/row_bg"
+                android:paddingStart="20dp"
+                android:paddingEnd="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="Efectos visuales"
+                    android:textColor="#f0f0f5"
+                    android:textSize="18sp"
+                    android:letterSpacing="0.03"
+                    android:fontFamily="sans-serif-medium" />
+
+                <Switch
+                    android:id="@+id/swVfx"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:thumbTint="#5fb8c8"
+                    android:trackTint="#2a3a44" />
+            </LinearLayout>
+
+            <!-- avanzadas -->
+            <LinearLayout
+                android:id="@+id/btnAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/row_bg"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="Opciones avanzadas"
+                    android:textColor="#f0f0f5"
+                    android:textSize="18sp"
+                    android:letterSpacing="0.03"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:id="@+id/arrowAdv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="▾"
+                    android:textColor="#5fb8c8"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <!-- sub -->
+            <LinearLayout
+                android:id="@+id/panelAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:layout_marginTop="4dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/row_bg_sub"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+                    <TextView
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Viento"
+                        android:textColor="#d0d0d8" android:textSize="16sp" />
+                    <Switch android:id="@+id/swWind"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:thumbTint="#5fb8c8" android:trackTint="#2a3a44" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/row_bg_sub"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+                    <TextView
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Nubes"
+                        android:textColor="#d0d0d8" android:textSize="16sp" />
+                    <Switch android:id="@+id/swClouds"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:thumbTint="#5fb8c8" android:trackTint="#2a3a44" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/row_bg_sub"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+                    <TextView
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Bloom"
+                        android:textColor="#d0d0d8" android:textSize="16sp" />
+                    <Switch android:id="@+id/swBloom"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:thumbTint="#5fb8c8" android:trackTint="#2a3a44" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="@drawable/row_bg_sub"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="12dp">
+                    <TextView
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Parpadeo de antorchas"
+                        android:textColor="#d0d0d8" android:textSize="16sp" />
+                    <Switch android:id="@+id/swFlicker"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:thumbTint="#5fb8c8" android:trackTint="#2a3a44" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- distancia -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical"
+                android:background="@drawable/row_bg"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Distancia de renderizado"
+                        android:textColor="#f0f0f5"
+                        android:textSize="18sp"
+                        android:letterSpacing="0.03"
+                        android:fontFamily="sans-serif-medium" />
+                    <TextView
+                        android:id="@+id/tvDistance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="3"
+                        android:textColor="#5fb8c8"
+                        android:textSize="22sp"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/sbDistance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:progressTint="#5fb8c8"
+                    android:thumbTint="#5fb8c8"
+                    android:progressBackgroundTint="#2a3a44" />
+
+                <TextView
+                    android:id="@+id/tvDistanceRange"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#7a7a86"
+                    android:textSize="13sp"
+                    android:layout_marginTop="-6dp"
+                    android:text="7 x 7 chunks" />
+            </LinearLayout>
+
+            <!-- volver -->
+            <TextView
+                android:id="@+id/btnBack"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:text="Volver"
+                android:textColor="#d8f0f5"
+                android:textSize="17sp"
+                android:letterSpacing="0.05"
+                android:fontFamily="sans-serif-medium"
+                android:background="@drawable/btn_bg"
+                android:clickable="true"
+                android:focusable="true" />
+
+        </LinearLayout>
+    </FrameLayout>
+</ScrollView>
