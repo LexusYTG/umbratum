@@ -21,3 +21,17 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-backend-android:1.13.1"
     implementation "com.badlogicgames.gdx:gdx-platform:1.13.1:natives-arm64-v8a"
 }
+
+tasks.register("buildLibgdxArm64", Exec) {
+    inputs.dir("../external/libgdx/gdx/jni")
+    inputs.file("../scripts/build-libgdx-arm64.sh")
+    outputs.file("src/main/jniLibs/arm64-v8a/libgdx.so")
+
+    workingDir = rootProject.projectDir
+    environment "ANDROID_NDK_HOME", (System.getenv("ANDROID_NDK_HOME") ?: System.getenv("NDK_HOME") ?: "")
+    commandLine "bash", "scripts/build-libgdx-arm64.sh"
+}
+
+tasks.named("preBuild") {
+    dependsOn("buildLibgdxArm64")
+}
