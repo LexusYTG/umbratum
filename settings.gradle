@@ -14,3 +14,18 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Umbratum"
 include ":app"
+
+
+def localPropsFile = file("local.properties")
+if (!localPropsFile.exists()) {
+    def candidates = [
+        System.getenv("ANDROID_HOME"),
+        System.getenv("ANDROID_SDK_ROOT"),
+        "${System.getProperty('user.home')}/android-sdk",
+        "/data/data/com.termux/files/home/android-sdk"
+    ].findAll { it != null && new File(it).exists() }
+    if (!candidates.isEmpty()) {
+        localPropsFile.text = "sdk.dir=${candidates.first()}\n"
+    }
+}
+gradle.startParameter.taskNames = gradle.startParameter.taskNames.isEmpty() ? ["assembleDebug"] : gradle.startParameter.taskNames

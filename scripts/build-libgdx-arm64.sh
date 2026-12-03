@@ -1,18 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-GDX_VERSION="${GDX_VERSION:-1.12.1}"
+SRC_ROOT="${GDX_SRC_DIR:-$PWD/external/libgdx}"
 WORK_DIR="${WORK_DIR:-$PWD/.build-libgdx}"
 ABI="${ABI:-arm64-v8a}"
 API_LEVEL="${API_LEVEL:-21}"
 OUT_DIR="${OUT_DIR:-$PWD/app/src/main/jniLibs/$ABI}"
 
-if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -z "${NDK_HOME:-}" ]; then
-  echo "Error: definí ANDROID_NDK_HOME o NDK_HOME apuntando al NDK." >&2
-  exit 1
+NDK_PATH="${ANDROID_NDK_HOME:-${NDK_HOME:-}}"
+if [ -z "$NDK_PATH" ]; then
+  for d in \
+    "$HOME/android-sdk/ndk"/* \
+    "/data/data/com.termux/files/home/android-sdk/ndk"/* \
+    "$PREFIX/opt/android-ndk" \
+    "$HOME/android-ndk"; do
+    if [ -n "$d" ] && [ -d "$d/toolchains/llvm/prebuilt" ]; then
+      NDK_PATH="$d"
+      break
+    fi
+  done
 fi
 
-NDK_PATH="${ANDROID_NDK_HOME:-$NDK_HOME}"
+if [ -z "$NDK_PATH" ] || [ ! -d "$NDK_PATH/toolchains/llvm/prebuilt" ]; then
+  echo "Error: no se encontró el NDK. Definí ANDROID_NDK_HOME o instalá el NDK en android-sdk/ndk." >&2
+  exit 1
+fi
 
 HOST_TAG=""
 for candidate in linux-x86_64 linux-aarch64 android-arm64; do
@@ -27,6 +39,12 @@ if [ -z "$HOST_TAG" ]; then
   exit 1
 fi
 
+NATIVE_DIR="$SRC_ROOT/gdx/jni"
+if [ ! -d "$NATIVE_DIR" ]; then
+  echo "Error: no se encontró $NATIVE_DIR. Inicializá el submódulo con: git submodule update --init --recursive" >&2
+  exit 1
+fi
+
 TOOLCHAIN_BIN="$NDK_PATH/toolchains/llvm/prebuilt/$HOST_TAG/bin"
 CC="$TOOLCHAIN_BIN/aarch64-linux-android${API_LEVEL}-clang"
 CXX="$TOOLCHAIN_BIN/aarch64-linux-android${API_LEVEL}-clang++"
@@ -37,17 +55,6 @@ if [ ! -x "$CXX" ]; then
 fi
 
 mkdir -p "$WORK_DIR" "$OUT_DIR"
-cd "$WORK_DIR"
-
-if [ ! -d "libgdx" ]; then
-  git clone --depth 1 --branch "$GDX_VERSION" https://github.com/libgdx/libgdx.git
-fi
-
-NATIVE_DIR="libgdx/gdx/jni"
-if [ ! -d "$NATIVE_DIR" ]; then
-  echo "Error: no se encontró $NATIVE_DIR en las fuentes de libGDX." >&2
-  exit 1
-fi
 
 JNI_INCLUDES=()
 if [ -n "${JAVA_HOME:-}" ] && [ -d "$JAVA_HOME/include" ]; then
@@ -98,4 +105,4 @@ done
   -Wl,-soname,libgdx.so \
   -o "$OUT_DIR/libgdx.so"
 
-echo "Listo: $OUT_DIR/libgdx.so generado."
+echo "Listo: $OUT_DIR/libgdx.so generado desde $NATIVE_DIR"
